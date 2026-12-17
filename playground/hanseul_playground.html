@@ -482,7 +482,7 @@ function transpileQASM3(prog) {
     } else if (op.kind === "measure") out.push(`${ind}c[${op.cbit}] = measure q[${op.qubit}];`);
     else if (op.kind === "reset") out.push(`${ind}reset q[${op.qubit}];`);
     else if (op.kind === "if") {
-      out.push(`${ind}if (c[${op.cbit}] == ${op.expected}) {`);
+      out.push(`${ind}if (c[${op.cbit}] == ${op.expected ? "true" : "false"}) {`);
       op.body.forEach(sub => emit(sub, ind + "    "));
       out.push(`${ind}}`);
     }

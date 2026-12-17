@@ -91,8 +91,8 @@ class TestHanSeulV02(unittest.TestCase):
         # Also validate teleport.hs file transpilation (QASM 3.0 + Qiskit syntax)
         file_prog = parse((EXAMPLES_DIR / "teleport.hs").read_text(encoding="utf-8"))
         qasm = transpile_qasm3(file_prog)
-        self.assertIn("if (c[1] == 1)", qasm)
-        self.assertIn("if (c[0] == 1)", qasm)
+        self.assertIn("if (c[1] == true)", qasm)
+        self.assertIn("if (c[0] == true)", qasm)
         ast.parse(transpile_qiskit(file_prog))
 
     def test_grover_2qubit_search(self) -> None:

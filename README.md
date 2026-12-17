@@ -1,16 +1,26 @@
 # HanSeul (한슬) — 3D Hangul-Syllable Quantum Programming Language
 
+[![Live Playground](https://img.shields.io/badge/%E2%96%B6%20Live%203D%20Playground-arcmime.github.io%2Fhanseul-00C853?style=for-the-badge)](https://arcmime.github.io/hanseul/)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org/)
 [![Google Stim](https://img.shields.io/badge/Backend-Google%20Stim%201.16-34A853.svg)](https://github.com/quantumlib/Stim)
-[![OpenQASM 3.0](https://img.shields.io/badge/Target-OpenQASM%203.0%20%7C%20Qiskit-6929C4.svg)](https://openqasm.com/)
+[![IBM Qiskit Cross-Verified](https://img.shields.io/badge/Cross--Verified-IBM%20Qiskit%202.6.3-6929C4.svg)](tests/test_qiskit_cross_verify.py)
 [![Language](https://img.shields.io/badge/Docs-%F0%9F%87%B0%F0%9F%87%B7%20%ED%95%9C%EA%B5%AD%EC%96%B4%20README-FF6B6B.svg)](README.ko.md)
 
 > **What if a single Hangul syllable (`Initial × Medial × Final`) acted as a 3-axis quantum gate packet `[Qubit × Single-Qubit Gate × Entanglement/Measurement]`?**
 
+<p align="center">
+  <a href="https://arcmime.github.io/hanseul/">
+    <img src="docs/preview.png" alt="HanSeul 3D Quantum Playground Preview" width="920" />
+  </a>
+  <br/>
+  <em>👆 Click the image above to launch the zero-install <strong>Live 3D Bloch Sphere Playground</strong> at <a href="https://arcmime.github.io/hanseul/">https://arcmime.github.io/hanseul/</a></em>
+</p>
+
 **HanSeul (한슬 — Hangul + Wisdom)** is an experimental, ultra-compact quantum circuit Domain-Specific Language (DSL), transpiler, statevector simulator, interactive 3D Bloch sphere playground, and **Google Stim** 1,000,000-qubit QEC backend.
 
-* **Live Web Playground (GitHub Pages):** Enable GitHub Pages on `main` → `/docs` to serve `docs/index.html` directly (or open [`playground/hanseul_playground.html`](playground/hanseul_playground.html) offline with zero dependencies).
+* **Live Web Playground:** 👉 **[https://arcmime.github.io/hanseul/](https://arcmime.github.io/hanseul/)** *(or open [`playground/hanseul_playground.html`](playground/hanseul_playground.html) offline)*
 * **Bell State in 3 syllables:** `간 -> 깅, 닝`
 * **5-Qubit Surface Code X-Stabilizer in 6 syllables:** `막 -> 민 -> 믿 -> 밀 -> 망 -> 믜`
 
@@ -113,6 +123,13 @@ Measured on a local desktop CPU (`Python 3.13.2`, `stim 1.16.0`, `numpy 2.2.1`):
 | `examples_v3/bell_1m.hs` | **1,000,000** | **3,000,000** | `flip` (`FlipSimulator`) | **0.3789 s** | **0.0297 s** (8 shots = 8M meas) | Bell mismatch rate ≈ 0.20% (exact match to 2 × 0.1% `X_ERROR`) |
 | `examples_v3/bell_10k_tableau.hs` | **10,000** | 20,000 | `tableau` | < 0.10 s | < 0.35 s (32 shots) | **0 mismatches** across 5,000 Bell pairs |
 | `examples_v3/surface_code_grid.hs` | **181** (5 rounds) | 3,840 | `tableau` | **0.0064 s** | **0.0014 s** (256 shots) | Noiseless syndromes = **0.00%**; 0.5% `Z_ERROR` detection = **5.50%** |
+
+### 3. External Engine Cross-Verification (IBM Qiskit 2.6.3 + Qiskit Aer + `openqasm3`)
+Verified via `tests/test_qiskit_cross_verify.py`:
+* **Strict OpenQASM 3.0 & Qiskit Execution:** All 7 canonical v0.2 circuits (Bell, GHZ, Teleportation with dynamic `if_else`, Grover, 3Q QEC, 20Q Modular, 5Q Surface Code) parse cleanly via official `openqasm3.parser` & `qiskit.qasm3.loads`, and every generated Qiskit Python script executes cleanly under Qiskit 2.6.3.
+* **Exact Unitary Fidelity (`1e-12`):** Complex statevector inner-product fidelity $|\langle \psi_{\text{HanSeul}} | \psi_{\text{Qiskit}} \rangle|^2 = 1.000000000000$ across all pure unitary test circuits.
+* **Dynamic Circuit Cross-Check (`AerSimulator`):** Measurement distributions across all circuits — including mid-circuit conditional Teleportation — match IBM's `AerSimulator` within statistical sampling variance.
+* **v0.3 Virtual QASM3 AST:** All v0.3 loop-preserved OpenQASM 3.0 outputs (`bell_1m.hs`, `surface_code_grid.hs`, `bell_10k_tableau.hs`) validate against the official `openqasm3` reference parser.
 
 ---
 

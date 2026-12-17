@@ -60,7 +60,8 @@ def _qasm3_op(op: Op, indent: str = "") -> list[str]:
         return [f"{indent}reset q[{op.qubit}];"]
 
     if isinstance(op, IfOp):
-        lines = [f"{indent}if (c[{op.cbit}] == {op.expected}) {{"]
+        cond_val = "true" if op.expected else "false"
+        lines = [f"{indent}if (c[{op.cbit}] == {cond_val}) {{"]
         for sub in op.body:
             lines.extend(_qasm3_op(sub, indent + "    "))
         lines.append(f"{indent}}}")

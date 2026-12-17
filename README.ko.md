@@ -1,16 +1,26 @@
 # 한슬 (HanSeul) — 한글 3차원 음절 기반 양자 프로그래밍 언어
 
+[![라이브 3D 플레이그라운드 실행](https://img.shields.io/badge/%E2%96%B6%203D%20%ED%94%8C%EB%A0%88%EC%9D%B4%EA%B7%B8%EB%9D%BC%EC%9A%B4%EB%93%9C%20%EB%B0%94%EB%A1%9C%20%EC%97%B4%EA%B8%B0-arcmime.github.io%2Fhanseul-00C853?style=for-the-badge)](https://arcmime.github.io/hanseul/)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org/)
 [![Google Stim](https://img.shields.io/badge/Backend-Google%20Stim%201.16-34A853.svg)](https://github.com/quantumlib/Stim)
-[![OpenQASM 3.0](https://img.shields.io/badge/Target-OpenQASM%203.0%20%7C%20Qiskit-6929C4.svg)](https://openqasm.com/)
+[![IBM Qiskit 교차 검증](https://img.shields.io/badge/%EA%B5%90%EC%B0%A8%20%EA%B2%80%EC%A6%9D-IBM%20Qiskit%202.6.3-6929C4.svg)](tests/test_qiskit_cross_verify.py)
 [![Language](https://img.shields.io/badge/Docs-%F0%9F%87%BA%F0%9F%87%B8%20English%20README-3B82F6.svg)](README.md)
 
 > **한글 완성형 음절 한 글자(`초성 × 중성 × 종성`)가 양자 회로의 3차원 연산 패킷 `[큐비트 × 단일 게이트 × 얽힘/관측]`으로 직접 작동한다면 어떨까요?**
 
+<p align="center">
+  <a href="https://arcmime.github.io/hanseul/">
+    <img src="docs/preview.png" alt="한슬 3D 양자 플레이그라운드 미리보기" width="920" />
+  </a>
+  <br/>
+  <em>👆 위 이미지를 클릭하면 설치 없이 브라우저에서 바로 <strong>3D 블로흐 구 플레이그라운드</strong>(<a href="https://arcmime.github.io/hanseul/">https://arcmime.github.io/hanseul/</a>)가 열립니다!</em>
+</p>
+
 **한슬(HanSeul — 한글 + 슬기)**은 한글의 모아쓰기 원리와 천지인 철학을 양자 회로 문법에 1:1 매핑한 실험적 초압축 양자 DSL(도메인 특화 언어)입니다. **v0.2(파서 · OpenQASM 3.0/Qiskit 변환기 · NumPy 상태벡터 시뮬레이터 · 3D 블로흐 구 웹 플레이그라운드)**를 그대로 보존하면서, **v0.3(거시 격자·반복문·물리 노이즈 · O(1) 가상 컴파일러 · Google Stim 100만 큐비트 백엔드)**까지 함께 제공합니다.
 
-* **웹 플레이그라운드 (GitHub Pages 지원):** `docs/index.html`을 통해 설치 없이 브라우저에서 바로 실행하거나, [`playground/hanseul_playground.html`](playground/hanseul_playground.html) 파일을 오프라인으로 열어 체험할 수 있습니다.
+* **웹 플레이그라운드 바로 열기:** 👉 **[https://arcmime.github.io/hanseul/](https://arcmime.github.io/hanseul/)** *(또는 [`playground/hanseul_playground.html`](playground/hanseul_playground.html) 오프라인 실행)*
 * **벨 상태 (3음절):** `간 -> 깅, 닝`
 * **5큐비트 표면코드 X-안정자 (6음절):** `막 -> 민 -> 믿 -> 밀 -> 망 -> 믜`
 
@@ -113,6 +123,13 @@
 | `examples_v3/bell_1m.hs` | **1,000,000** | **3,000,000** | `flip` (`FlipSimulator`) | **0.3789초** | **0.0297초** (8샷 = 800만 측정) | 벨 쌍 오류 불일치율 ≈ 0.20% (이론치 2×0.1% 완벽 일치) |
 | `examples_v3/bell_10k_tableau.hs` | **10,000** | 20,000 | `tableau` | < 0.10초 | < 0.35초 (32샷) | 5,000개 벨 쌍 전체 불일치 **0건** |
 | `examples_v3/surface_code_grid.hs` | **181** (5라운드) | 3,840 | `tableau` | **0.0064초** | **0.0014초** (256샷) | 무노이즈 신드롬 **0.00%**, 0.5% Z노이즈 탐지율 **5.50%** |
+
+### 3. 외부 공식 엔진 교차 검증 (IBM Qiskit 2.6.3 + Qiskit Aer + `openqasm3`)
+`tests/test_qiskit_cross_verify.py` 자동 검증 결과:
+* **공식 OpenQASM 3.0 & Qiskit 실행 검증:** 대표 v0.2 회로 7종(벨, GHZ, 동적 `if_else` 양자 순간이동, 그로버, 3Q 오류 정정, 20Q 모듈, 5Q 표면코드) 모두 공식 `openqasm3.parser` 및 `qiskit.qasm3.loads` 파싱 통과, 생성된 Qiskit Python 코드도 Qiskit 2.6.3에서 오류 없이 실행 완료.
+* **유니터리 상태벡터 소수점 12자리 일치:** 순수 유니터리 회로 전체에서 한슬 NumPy 엔진과 IBM Qiskit `Statevector`의 내적 충실도 $|\langle \psi_{\text{HanSeul}} | \psi_{\text{Qiskit}} \rangle|^2 = 1.000000000000$ 달성.
+* **동적 회로 확률 교차 검증 (`AerSimulator`):** 중간 측정 및 고전 조건부 피드백이 포함된 양자 순간이동까지 IBM `AerSimulator`와 통계적 오차 범위 내 완전 일치.
+* **v0.3 가상 OpenQASM 3.0 문법 검증:** 100만 큐비트 벨 쌍 및 2D 표면코드 출력 모두 공식 `openqasm3` 표준 파서 통과.
 
 ---
 
