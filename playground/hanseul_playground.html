@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>한슬 (HanSeul) v0.2 — 인터랙티브 양자 플레이그라운드</title>
+<style>
+:root {
+  --bg: #0b0e17;
+  --surface: #121826;
+  --surface-2: #182135;
+  --border: #25314d;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --cyan: #38bdf8;
+  --violet: #a78bfa;
+  --emerald: #34d399;
+  --amber: #fb923c;
+  --rose: #fb7185;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: radial-gradient(circle at 12% 0%, #15223d 0%, var(--bg) 52%);
+  color: var(--text);
+  font-family: "Pretendard", "Malgun Gothic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+.shell { max-width: 1280px; margin: 0 auto; padding: 18px 18px 34px; display: flex; flex-direction: column; gap: 14px; }
+
+.topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-logo {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, #0ea5e9, #7c3aed);
+  display: grid; place-items: center; font-size: 19px; font-weight: 800; box-shadow: 0 0 18px rgba(56,189,248,.35);
+}
+.brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
+.brand-sub { font-size: 12px; color: var(--muted); }
+.stats-badge {
+  font-size: 12px; padding: 5px 11px; border-radius: 999px;
+  background: rgba(56,189,248,.12); border: 1px solid rgba(56,189,248,.35); color: var(--cyan);
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.preset-bar { display: flex; flex-wrap: wrap; gap: 7px; }
+.preset-btn {
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  border-radius: 999px; padding: 6px 13px; font-size: 12.5px; cursor: pointer; transition: .15s;
+}
+.preset-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+.preset-btn.active { background: linear-gradient(135deg, rgba(14,165,233,.25), rgba(124,58,237,.25)); border-color: var(--cyan); color: #fff; font-weight: 600; }
+
+.card {
+  background: rgba(18, 24, 38, .92); border: 1px solid var(--border);
+  border-radius: 14px; padding: 14px 16px; box-shadow: 0 8px 26px rgba(0,0,0,.28);
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.card-title { margin: 0; font-size: 14px; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 7px; }
+.controls-row { display: flex; align-items: center; gap: 8px; }
+select, .action-btn {
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+  border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer;
+}
+.action-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+#code-input {
+  width: 100%; min-height: 112px; resize: vertical;
+  background: #090d16; color: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 14px; font-size: 15px; line-height: 1.65;
+  font-family: "JetBrains Mono", Consolas, "Malgun Gothic", monospace;
+}
+#code-input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(56,189,248,.16); }
+
+.error-box {
+  margin-top: 8px; padding: 9px 12px; border-radius: 9px;
+  background: rgba(244,63,94,.14); border: 1px solid rgba(251,113,133,.45); color: #fecdd3; font-size: 13px;
+}
+
+.jamo-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.jamo-pill {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px;
+  padding: 3px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+}
+.jamo-pill b { font-size: 13.5px; color: #fff; margin-right: 2px; }
+.c-cho { color: var(--cyan); }
+.c-jung { color: var(--amber); }
+.c-jong { color: var(--emerald); }
+.jamo-pill.ctrl { border-color: rgba(167,139,250,.45); }
+.jamo-pill.ctrl small { color: var(--violet); }
+
+.palette-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(37,49,77,.65); }
+.pal-btn {
+  display: inline-flex; align-items: baseline; gap: 5px;
+  background: #0f1625; border: 1px solid var(--border); color: var(--text);
+  border-radius: 8px; padding: 4px 9px; font-size: 12px; cursor: pointer; transition: .12s;
+}
+.pal-btn:hover { border-color: var(--emerald); transform: translateY(-1px); }
+.pal-btn b { color: #fff; font-size: 13px; }
+.pal-btn small { color: var(--muted); font-size: 10.5px; }
+
+.circuit-wrap { overflow-x: auto; padding: 4px 0; }
+.circuit-svg { display: block; margin: 0 auto; }
+
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+
+.bloch-grid { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.bloch-card {
+  background: #0d1322; border: 1px solid var(--border); border-radius: 12px;
+  padding: 10px 12px; width: 180px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.bloch-head { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+.bloch-name { font-weight: 700; color: #f8fafc; font-family: ui-monospace, monospace; }
+.bloch-badge { font-size: 10px; padding: 2px 6px; border-radius: 999px; font-weight: 600; }
+.bloch-badge.pure { background: rgba(56,189,248,.16); color: var(--cyan); }
+.bloch-badge.entangled { background: rgba(52,211,153,.16); color: var(--emerald); }
+.bloch-canvas { cursor: grab; touch-action: none; }
+.bloch-canvas:active { cursor: grabbing; }
+.bloch-coords { font-size: 10.5px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+
+.tabs-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab-btn {
+  background: transparent; color: var(--muted); border: 1px solid transparent;
+  border-radius: 8px; padding: 5px 11px; font-size: 12.5px; cursor: pointer;
+}
+.tab-btn.active { background: var(--surface-2); border-color: var(--border); color: #fff; font-weight: 600; }
+.code-out {
+  margin: 0; padding: 12px; border-radius: 10px; background: #090d16; border: 1px solid var(--border);
+  color: #cbd5e1; font-size: 12.5px; overflow-x: auto; max-height: 290px;
+  font-family: "JetBrains Mono", Consolas, monospace;
+}
+
+.hist-list { display: flex; flex-direction: column; gap: 8px; max-height: 290px; overflow-y: auto; }
+.hist-row { display: grid; grid-template-columns: 70px 1fr 115px; align-items: center; gap: 10px; font-size: 12.5px; }
+.hist-bits { font-family: ui-monospace, Consolas, monospace; font-weight: 700; color: var(--cyan); text-align: right; }
+.hist-track { height: 18px; background: #090d16; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+.hist-bar { height: 100%; background: linear-gradient(90deg, #0ea5e9, #a78bfa); border-radius: 5px; transition: width .22s ease; }
+.hist-val { font-family: ui-monospace, Consolas, monospace; color: #f8fafc; font-size: 12px; }
+.hist-val small { color: var(--muted); }
+
+.cheat-grid { display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; }
+.cheat-box { background: #0d1322; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.cheat-box h4 { margin: 0 0 6px; font-size: 13px; color: var(--cyan); }
+.cheat-box p, .cheat-box ul { margin: 4px 0; padding-left: 16px; }
+.cheat-box p { padding-left: 0; }
+.vowel-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.vowel-tags span { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 2px 7px; font-size: 12px; }
+code { background: rgba(56,189,248,.12); color: #e0f2fe; padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, Consolas, monospace; }
+.muted { color: var(--muted); font-size: 12px; }
+.empty-msg { color: var(--muted); font-size: 13px; text-align: center; padding: 26px 10px; }
+.info-banner { background: rgba(56,189,248,.12); border: 1px solid rgba(56,189,248,.35); color: #bae6fd; padding: 12px; border-radius: 10px; font-size: 13px; }
+
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">한</div>
+      <div>
+        <h1>한슬 (HanSeul) v0.2 양자 플레이그라운드</h1>
+        <div class="brand-sub">한글 초·중·종성 3차원 양자 회로 DSL · 실시간 시뮬레이터 &amp; QASM/Qiskit 변환기</div>
+      </div>
+    </div>
+    <div id="stats-badge" class="stats-badge">큐비트 0 · 연산 0</div>
+  </header>
+
+  <nav id="preset-bar" class="preset-bar" aria-label="예제 프리셋"></nav>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">✍️ 한슬 코드 에디터 <span class="muted">(입력 즉시 실시간 변환·시뮬레이션)</span></h2>
+      <div class="controls-row">
+        <select id="shots-select" title="측정 횟수 (Shots)">
+          <option value="256">256 shots</option>
+          <option value="1024">1,024 shots</option>
+          <option value="2048" selected>2,048 shots</option>
+          <option value="4096">4,096 shots</option>
+        </select>
+        <button id="btn-resample" class="action-btn">🎲 다시 측정</button>
+      </div>
+    </div>
+    <textarea id="code-input" spellcheck="false" placeholder="예: 간 -> 깅, 닝"></textarea>
+    <div id="error-box" class="error-box" hidden></div>
+    <div id="jamo-strip" class="jamo-strip" title="각 한글 음절의 초성(큐비트) · 중성(게이트) · 종성(얽힘/관측) 실시간 분해"></div>
+    <div id="palette-bar" class="palette-bar" title="클릭하여 커서 위치에 삽입"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">⚡ 실시간 양자 회로도 (Quantum Circuit)</h2>
+      <span class="muted">하단에 원본 한슬 음절이 매핑됩니다</span>
+    </div>
+    <div id="circuit-mount" class="circuit-wrap"></div>
+  </section>
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">🌐 3D 블로흐 구 (Bloch Spheres)</h2>
+        <span class="muted">마우스 드래그로 3D 회전 · 최종 관측 직전 상태</span>
+      </div>
+      <div id="bloch-mount" class="bloch-grid"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="tabs-bar">
+          <button class="tab-btn active" data-tab="hist">📊 측정 확률</button>
+          <button class="tab-btn" data-tab="qasm">OpenQASM 3.0</button>
+          <button class="tab-btn" data-tab="qiskit">Qiskit Python</button>
+          <button class="tab-btn" data-tab="guide">📖 문법 가이드</button>
+        </div>
+        <button id="btn-copy" class="action-btn">코드 복사</button>
+      </div>
+      <div id="tab-hist" class="tab-pane"></div>
+      <div id="tab-qasm" class="tab-pane" hidden><pre id="code-qasm" class="code-out"></pre></div>
+      <div id="tab-qiskit" class="tab-pane" hidden><pre id="code-qiskit" class="code-out"></pre></div>
+      <div id="tab-guide" class="tab-pane" hidden></div>
+    </section>
+  </div>
+</div>
+<script>
+// HanSeul v0.2 JS Engine: Unicode Jamo parser + OpenQASM 3.0 & Qiskit transpilers
+const HANGUL_BASE = 0xAC00, HANGUL_END = 0xD7A3;
+const CHOSEONG = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+const JUNGSEONG = ["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"];
+const JONGSEONG = ["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+
+const QUBIT_CONSONANTS = ["ㄱ","ㄴ","ㄷ","ㄹ","ㅁ","ㅂ","ㅅ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ","ㄲ","ㅆ"];
+const CONSONANT_TO_QUBIT = Object.fromEntries(QUBIT_CONSONANTS.map((c, i) => [c, i]));
+const VOWEL_TO_GATE = {
+  "ㅣ":"I","ㅢ":"RESET","ㅡ":"X","ㅓ":"Z","ㅕ":"Y","ㅏ":"H","ㅑ":"HZ",
+  "ㅗ":"S","ㅛ":"SDG","ㅜ":"T","ㅠ":"TDG","ㅐ":"RX","ㅔ":"RY","ㅚ":"RZ"
+};
+const PARAM_GATES = new Set(["RX", "RY", "RZ"]);
+
+function isHangul(ch) {
+  if (!ch || ch.length !== 1) return false;
+  const code = ch.charCodeAt(0);
+  return code >= HANGUL_BASE && code <= HANGUL_END;
+}
+
+function decomposeSyllable(ch) {
+  if (!isHangul(ch)) throw new Error(`완성형 한글 음절이 아닙니다: '${ch}'`);
+  const code = ch.charCodeAt(0) - HANGUL_BASE;
+  return [CHOSEONG[Math.floor(code / 588)], JUNGSEONG[Math.floor((code % 588) / 28)], JONGSEONG[code % 28]];
+}
+
+function evalAngle(expr) {
+  const cleaned = expr.trim().replaceAll("π", "pi");
+  if (!/^[0-9eEpiTAU.+\-*/()\s]+$/i.test(cleaned)) {
+    throw new Error(`허용되지 않는 회전 각도 수식입니다: '${expr}'`);
+  }
+  const jsExpr = cleaned.replace(/\bpi\b/g, "Math.PI").replace(/\btau\b/g, "(2*Math.PI)").replace(/\be\b/g, "Math.E");
+  let val;
+  try { val = Function(`"use strict"; return (${jsExpr});`)(); } catch {
+    throw new Error(`회전 각도 계산 오류: '${expr}'`);
+  }
+  if (typeof val !== "number" || !Number.isFinite(val)) throw new Error(`유효한 실수 각도가 아닙니다: '${expr}'`);
+  return val;
+}
+
+function splitTopLevel(text, sep) {
+  const parts = [];
+  let buf = "", depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    if (depth === 0 && text.slice(i, i + sep.length) === sep) {
+      if (buf.trim()) parts.push(buf.trim());
+      buf = "";
+      i += sep.length - 1;
+      continue;
+    }
+    buf += ch;
+  }
+  if (buf.trim()) parts.push(buf.trim());
+  return parts;
+}
+
+function resolveQubit(tok, env) {
+  const t = tok.trim();
+  if (env && t in env) return env[t];
+  if (t in CONSONANT_TO_QUBIT) return CONSONANT_TO_QUBIT[t];
+  const qm = /^q(\d+)$/.exec(t);
+  if (qm) return parseInt(qm[1], 10);
+  throw new Error(`알 수 없는 큐비트 식별자입니다: '${t}'`);
+}
+
+function parseSyllable(token, env, controls = []) {
+  const m = /^([가-힣])(?:\(([^)]+)\))?$/.exec(token);
+  if (!m) throw new Error(`해석할 수 없는 한슬 연산입니다: '${token}'`);
+  const [, syl, angleExpr] = m;
+  const [cho, jung, jong] = decomposeSyllable(syl);
+  if (!(cho in CONSONANT_TO_QUBIT)) throw new Error(`초성 '${cho}'(음절 '${syl}')은 큐비트 슬롯으로 쓸 수 없습니다.`);
+  if (!(jung in VOWEL_TO_GATE)) throw new Error(`중성 '${jung}'(음절 '${syl}')은 정의되지 않은 게이트 모음입니다.`);
+  const qubit = resolveQubit(cho, env);
+  const gate = VOWEL_TO_GATE[jung];
+  let angle = null;
+  if (PARAM_GATES.has(gate)) {
+    if (!angleExpr) throw new Error(`회전 게이트 '${syl}'(${gate})에는 각도 파라미터가 필요합니다. 예: ${syl}(pi/2)`);
+    angle = evalAngle(angleExpr);
+  } else if (angleExpr) {
+    throw new Error(`고정 게이트 '${syl}'(${gate})에는 각도 파라미터를 붙일 수 없습니다.`);
+  }
+
+  const ops = [];
+  if (controls.length > 0) {
+    if (controls.includes(qubit)) throw new Error(`제어 큐비트와 대상 큐비트가 중복됩니다: '${token}'`);
+    if (jong !== "") throw new Error(`다중 제어 구문('${token}') 대상 음절에는 종성을 붙일 수 없습니다.`);
+    if (gate === "I" || gate === "RESET") throw new Error(`다중 제어 구문에서는 '${gate}' 연산을 적용할 수 없습니다.`);
+    if (gate === "HZ") {
+      ops.push({ kind: "ctrl", gate: "H", controls, target: qubit, angle: null, source: token });
+      ops.push({ kind: "ctrl", gate: "Z", controls, target: qubit, angle: null, source: token });
+    } else {
+      ops.push({ kind: "ctrl", gate, controls, target: qubit, angle, source: token });
+    }
+    return ops;
+  }
+
+  if (gate === "RESET") ops.push({ kind: "reset", qubit, source: syl });
+  else if (gate === "HZ") {
+    ops.push({ kind: "single", gate: "H", target: qubit, angle: null, source: syl });
+    ops.push({ kind: "single", gate: "Z", target: qubit, angle: null, source: syl });
+  } else if (gate !== "I") {
+    ops.push({ kind: "single", gate, target: qubit, angle, source: token });
+  }
+
+  if (jong === "") return ops;
+  if (jong === "ㅇ") {
+    ops.push({ kind: "measure", qubit, cbit: qubit, source: syl });
+    return ops;
+  }
+  if (!(jong in CONSONANT_TO_QUBIT)) throw new Error(`종성 '${jong}'(음절 '${syl}')은 유효한 타깃 또는 'ㅇ'이 아닙니다.`);
+  const target = resolveQubit(jong, env);
+  if (target === qubit) throw new Error(`자기 자신과의 CNOT 얽힘은 물리적으로 불가능합니다: '${syl}'`);
+  ops.push({ kind: "ctrl", gate: "X", controls: [qubit], target, angle: null, source: syl });
+  return ops;
+}
+
+function parseConditionCbit(ch, env) {
+  if (ch in CONSONANT_TO_QUBIT) return resolveQubit(ch, env);
+  if (isHangul(ch)) {
+    const [cho, jung, jong] = decomposeSyllable(ch);
+    if (jong !== "ㅇ" || jung !== "ㅣ") throw new Error(`조건식 대상 '${ch}'은 순수 관측 표기(깅, 닝 등) 또는 자음이어야 합니다.`);
+    return resolveQubit(cho, env);
+  }
+  throw new Error(`올바르지 않은 조건식 큐비트입니다: '${ch}'`);
+}
+
+function parseAtom(atom, modules, env, stack, tokens) {
+  atom = atom.trim();
+  if (!atom) return [];
+  const cm = /^@([가-힣a-zA-Z_][\w가-힣]*)\s*\(([^)]+)\)$/.exec(atom);
+  if (cm) {
+    const [, name, argStr] = cm;
+    const args = argStr.split(",").map(s => s.trim()).filter(Boolean);
+    if (!(name in modules)) throw new Error(`정의되지 않은 모듈 호출입니다: '@${name}'`);
+    if (stack.includes(name)) throw new Error(`모듈 재귀 호출은 지원되지 않습니다: '${name}'`);
+    const mdef = modules[name];
+    if (args.length !== mdef.params.length) throw new Error(`모듈 '${name}'의 인자 개수가 일치하지 않습니다.`);
+    const subEnv = {};
+    mdef.params.forEach((p, idx) => { subEnv[p] = resolveQubit(args[idx], env); });
+    return parseLines(mdef.bodyLines, modules, subEnv, [...stack, name], tokens);
+  }
+  const im = /^(!?)([가-힣ㄱ-ㅎ])이면\s+(.+)$/.exec(atom);
+  if (im) {
+    const [, neg, condCh, bodyExpr] = im;
+    const cbit = parseConditionCbit(condCh, env);
+    const expected = neg === "!" ? 0 : 1;
+    const body = [];
+    for (const s of splitTopLevel(bodyExpr, "->"))
+      for (const p of splitTopLevel(s, ",")) body.push(...parseAtom(p, modules, env, stack, tokens));
+    return [{ kind: "if", cbit, expected, body, source: atom }];
+  }
+  const ctrlm = /^([ㄱ-ㅎ]+):(.+)$/.exec(atom);
+  if (ctrlm) {
+    const controls = [...ctrlm[1]].map(c => resolveQubit(c, env));
+    if (new Set(controls).size !== controls.length) throw new Error(`제어 큐비트가 중복되었습니다: '${atom}'`);
+    const targetExpr = ctrlm[2].trim();
+    const ops = parseSyllable(targetExpr, env, controls);
+    tokens.push({ raw: atom, kind: "ctrl", controls, ops });
+    return ops;
+  }
+  const ops = parseSyllable(atom, env);
+  const syl = atom[0];
+  const [cho, jung, jong] = decomposeSyllable(syl);
+  tokens.push({ raw: atom, kind: "syllable", syl, cho, jung, jong, qubit: resolveQubit(cho, env), ops });
+  return ops;
+}
+
+function parseLines(lines, modules, env, stack, tokens) {
+  const ops = [];
+  for (const raw of lines) {
+    const line = raw.split("#")[0].trim();
+    if (!line) continue;
+    for (const step of splitTopLevel(line, "->"))
+      for (const atom of splitTopLevel(step, ","))
+        ops.push(...parseAtom(atom, modules, env, stack, tokens));
+  }
+  return ops;
+}
+
+function parseHanSeul(source) {
+  const modules = {}, topLines = [], lines = source.split(/\r?\n/);
+  for (let i = 0; i < lines.length; ) {
+    const stripped = lines[i].split("#")[0].trim();
+    const hm = /^모듈\s+([가-힣a-zA-Z_][\w가-힣]*)\s*\(([^)]+)\)\s*:\s*$/.exec(stripped);
+    if (hm) {
+      const [, name, pStr] = hm;
+      const params = pStr.split(",").map(s => s.trim()).filter(Boolean);
+      for (const p of params) if (!(p in CONSONANT_TO_QUBIT)) throw new Error(`유효하지 않은 모듈 매개변수: '${p}'`);
+      const bodyLines = [];
+      i++;
+      while (i < lines.length) {
+        const nxt = lines[i];
+        if (!nxt.trim() || nxt.trimStart().startsWith("#")) { i++; continue; }
+        if (nxt[0] === " " || nxt[0] === "\t") { bodyLines.push(nxt.trim()); i++; } else break;
+      }
+      if (!bodyLines.length) throw new Error(`모듈 '${name}'의 본문이 비어 있습니다.`);
+      modules[name] = { name, params, bodyLines };
+      continue;
+    }
+    topLines.push(lines[i]);
+    i++;
+  }
+  const tokens = [];
+  const ops = parseLines(topLines, modules, null, [], tokens);
+  let maxQ = -1, maxC = -1;
+  const visit = (op) => {
+    if (op.kind === "single") maxQ = Math.max(maxQ, op.target);
+    else if (op.kind === "ctrl") maxQ = Math.max(maxQ, op.target, ...op.controls);
+    else if (op.kind === "measure") { maxQ = Math.max(maxQ, op.qubit); maxC = Math.max(maxC, op.cbit); }
+    else if (op.kind === "reset") maxQ = Math.max(maxQ, op.qubit);
+    else if (op.kind === "if") { maxC = Math.max(maxC, op.cbit); op.body.forEach(visit); }
+  };
+  ops.forEach(visit);
+  return { ops, tokens, numQubits: maxQ + 1, numCbits: maxC + 1 };
+}
+
+if (typeof module !== "undefined") {
+  module.exports = { parseHanSeul, decomposeSyllable, QUBIT_CONSONANTS, VOWEL_TO_GATE };
+}
+
+
+// HanSeul v0.2 JS Transpilers: OpenQASM 3.0 & Qiskit Python
+function fmtAngle(angle) {
+  const ratio = angle / Math.PI;
+  for (const d of [1, 2, 3, 4, 6, 8]) {
+    const n = Math.round(ratio * d);
+    if (Math.abs(ratio - n / d) < 1e-12) {
+      if (n === 0) return "0";
+      const s = n < 0 ? "-" : "", a = Math.abs(n);
+      if (d === 1) return a === 1 ? `${s}pi` : `${s}${a}*pi`;
+      return a === 1 ? `${s}pi/${d}` : `${s}${a}*pi/${d}`;
+    }
+  }
+  return Number(angle.toPrecision(6)).toString();
+}
+
+function transpileQASM3(prog) {
+  const out = ['OPENQASM 3.0;', 'include "stdgates.inc";'];
+  if (prog.numQubits > 0) out.push(`qubit[${prog.numQubits}] q;`);
+  if (prog.numCbits > 0) out.push(`bit[${prog.numCbits}] c;`);
+  out.push("");
+  const emit = (op, ind = "") => {
+    if (op.kind === "single") {
+      const g = op.gate.toLowerCase();
+      out.push(op.angle != null ? `${ind}${g}(${fmtAngle(op.angle)}) q[${op.target}];` : `${ind}${g} q[${op.target}];`);
+    } else if (op.kind === "ctrl") {
+      const n = op.controls.length, qa = [...op.controls, op.target].map(i => `q[${i}]`).join(", ");
+      if (op.gate === "X" && n === 1) out.push(`${ind}cx ${qa};`);
+      else if (op.gate === "X" && n === 2) out.push(`${ind}ccx ${qa};`);
+      else if (op.gate === "Z" && n === 1) out.push(`${ind}cz ${qa};`);
+      else {
+        const mod = n === 1 ? "ctrl @ " : `ctrl(${n}) @ `, g = op.gate.toLowerCase();
+        out.push(op.angle != null ? `${ind}${mod}${g}(${fmtAngle(op.angle)}) ${qa};` : `${ind}${mod}${g} ${qa};`);
+      }
+    } else if (op.kind === "measure") out.push(`${ind}c[${op.cbit}] = measure q[${op.qubit}];`);
+    else if (op.kind === "reset") out.push(`${ind}reset q[${op.qubit}];`);
+    else if (op.kind === "if") {
+      out.push(`${ind}if (c[${op.cbit}] == ${op.expected}) {`);
+      op.body.forEach(sub => emit(sub, ind + "    "));
+      out.push(`${ind}}`);
+    }
+  };
+  prog.ops.forEach(op => emit(op));
+  return out.join("\n");
+}
+
+function transpileQiskit(prog) {
+  const out = [
+    "import numpy as np",
+    "from qiskit import QuantumCircuit",
+    "",
+    `qc = QuantumCircuit(${prog.numQubits}, ${prog.numCbits})`,
+  ];
+  const qa = a => fmtAngle(a).replaceAll("pi", "np.pi");
+  const emit = (op, ind = "") => {
+    if (op.kind === "single") {
+      const g = op.gate.toLowerCase();
+      out.push(op.angle != null ? `${ind}qc.${g}(${qa(op.angle)}, ${op.target})` : `${ind}qc.${g}(${op.target})`);
+    } else if (op.kind === "ctrl") {
+      const n = op.controls.length;
+      if (op.gate === "X" && n === 1) out.push(`${ind}qc.cx(${op.controls[0]}, ${op.target})`);
+      else if (op.gate === "X" && n === 2) out.push(`${ind}qc.ccx(${op.controls[0]}, ${op.controls[1]}, ${op.target})`);
+      else if (op.gate === "Z" && n === 1) out.push(`${ind}qc.cz(${op.controls[0]}, ${op.target})`);
+      else if (op.gate === "H" && n === 1) out.push(`${ind}qc.ch(${op.controls[0]}, ${op.target})`);
+      else if (["RX","RY","RZ"].includes(op.gate) && n === 1)
+        out.push(`${ind}qc.c${op.gate.toLowerCase()}(${qa(op.angle)}, ${op.controls[0]}, ${op.target})`);
+      else out.push(`${ind}# multi-ctrl ${op.gate} on [${op.controls.join(",")}] -> ${op.target}`);
+    } else if (op.kind === "measure") out.push(`${ind}qc.measure(${op.qubit}, ${op.cbit})`);
+    else if (op.kind === "reset") out.push(`${ind}qc.reset(${op.qubit})`);
+    else if (op.kind === "if") {
+      out.push(`${ind}with qc.if_test((qc.clbits[${op.cbit}], ${op.expected})):`);
+      op.body.forEach(sub => emit(sub, ind + "    "));
+    }
+  };
+  prog.ops.forEach(op => emit(op));
+  out.push("", "print(qc.draw())");
+  return out.join("\n");
+}
+
+if (typeof module !== "undefined") {
+  module.exports = { transpileQASM3, transpileQiskit };
+}
+
+
+// Exact Statevector + Dynamic Measurement + Reduced Bloch Vector JS Simulator
+const MAX_JS_QUBITS = 12;
+
+function gateMatrix(gate, angle = 0) {
+  const s = Math.SQRT1_2;
+  switch (gate) {
+    case "I": return [1,0, 0,0, 0,0, 1,0];
+    case "X": return [0,0, 1,0, 1,0, 0,0];
+    case "Y": return [0,0, 0,-1, 0,1, 0,0];
+    case "Z": return [1,0, 0,0, 0,0, -1,0];
+    case "H": return [s,0, s,0, s,0, -s,0];
+    case "S": return [1,0, 0,0, 0,0, 0,1];
+    case "SDG": return [1,0, 0,0, 0,0, 0,-1];
+    case "T": return [1,0, 0,0, 0,0, s,s];
+    case "TDG": return [1,0, 0,0, 0,0, s,-s];
+    case "RX": { const c = Math.cos(angle/2), sn = Math.sin(angle/2); return [c,0, 0,-sn, 0,-sn, c,0]; }
+    case "RY": { const c = Math.cos(angle/2), sn = Math.sin(angle/2); return [c,0, -sn,0, sn,0, c,0]; }
+    case "RZ": { const c = Math.cos(angle/2), sn = Math.sin(angle/2); return [c,-sn, 0,0, 0,0, c,sn]; }
+    default: throw new Error(`지원하지 않는 게이트: ${gate}`);
+  }
+}
+
+function applyUnitary(re, im, nQ, mat, target, controls = []) {
+  const size = 1 << nQ;
+  const tBit = 1 << (nQ - 1 - target);
+  let cMask = 0;
+  for (const c of controls) cMask |= 1 << (nQ - 1 - c);
+  const [m00r,m00i, m01r,m01i, m10r,m10i, m11r,m11i] = mat;
+
+  for (let i = 0; i < size; i++) {
+    if ((i & tBit) !== 0) continue;
+    if ((i & cMask) !== cMask) continue;
+    const j = i | tBit;
+    const ar = re[i], ai = im[i], br = re[j], bi = im[j];
+    re[i] = m00r*ar - m00i*ai + m01r*br - m01i*bi;
+    im[i] = m00r*ai + m00i*ar + m01r*bi + m01i*br;
+    re[j] = m10r*ar - m10i*ai + m11r*br - m11i*bi;
+    im[j] = m10r*ai + m10i*ar + m11r*bi + m11i*br;
+  }
+}
+
+function measureQubit(re, im, nQ, qubit, rand) {
+  const size = 1 << nQ, bit = 1 << (nQ - 1 - qubit);
+  let p0 = 0;
+  for (let i = 0; i < size; i++) if ((i & bit) === 0) p0 += re[i]*re[i] + im[i]*im[i];
+  p0 = Math.min(Math.max(p0, 0), 1);
+  const outcome = rand() < p0 ? 0 : 1;
+  const norm = 1 / Math.sqrt(Math.max(outcome === 0 ? p0 : 1 - p0, 1e-15));
+  for (let i = 0; i < size; i++) {
+    const isOne = (i & bit) !== 0 ? 1 : 0;
+    if (isOne !== outcome) { re[i] = 0; im[i] = 0; }
+    else { re[i] *= norm; im[i] *= norm; }
+  }
+  return outcome;
+}
+
+function computeBlochVectors(re, im, nQ) {
+  const size = 1 << nQ, out = [];
+  for (let q = 0; q < nQ; q++) {
+    const bit = 1 << (nQ - 1 - q);
+    let rho00 = 0, rho11 = 0, rho01r = 0, rho01i = 0;
+    for (let i = 0; i < size; i++) {
+      if ((i & bit) !== 0) continue;
+      const j = i | bit;
+      const ar = re[i], ai = im[i], br = re[j], bi = im[j];
+      rho00 += ar*ar + ai*ai;
+      rho11 += br*br + bi*bi;
+      // rho_01 = sum_rest psi_0 * conj(psi_1)
+      rho01r += ar*br + ai*bi;
+      rho01i += ai*br - ar*bi;
+    }
+    const x = 2 * rho01r;
+    const y = -2 * rho01i; // Tr(rho Y) = 2 Im(rho_10) = -2 Im(rho_01)
+    const z = rho00 - rho11;
+    const r = Math.min(1, Math.sqrt(x*x + y*y + z*z));
+    out.push({ qubit: q, x, y, z, r, p0: rho00, p1: rho11 });
+  }
+  return out;
+}
+
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function execOps(ops, re, im, cbits, nQ, rand) {
+  for (const op of ops) {
+    if (op.kind === "single") applyUnitary(re, im, nQ, gateMatrix(op.gate, op.angle), op.target);
+    else if (op.kind === "ctrl") applyUnitary(re, im, nQ, gateMatrix(op.gate, op.angle), op.target, op.controls);
+    else if (op.kind === "measure") cbits[op.cbit] = measureQubit(re, im, nQ, op.qubit, rand);
+    else if (op.kind === "reset") {
+      if (measureQubit(re, im, nQ, op.qubit, rand) === 1) applyUnitary(re, im, nQ, gateMatrix("X"), op.qubit);
+    } else if (op.kind === "if") {
+      if (cbits[op.cbit] === op.expected) execOps(op.body, re, im, cbits, nQ, rand);
+    }
+  }
+}
+
+function simulateHanSeul(prog, shots = 1024, seed = 42) {
+  const nQ = prog.numQubits, nC = prog.numCbits;
+  if (nQ === 0) return { counts: {}, shots, bloch: [], skipped: false, message: "연산이 비어 있습니다." };
+  if (nQ > MAX_JS_QUBITS) {
+    return {
+      counts: {}, shots, bloch: [], skipped: true,
+      message: `브라우저 실시간 시뮬레이터는 최대 ${MAX_JS_QUBITS}큐비트까지 지원합니다 (현재 ${nQ}큐비트). 아래 OpenQASM 3.0 / Qiskit 변환 코드는 정상 생성되었습니다!`
+    };
+  }
+
+  const rand = makeRng(seed);
+  const size = 1 << nQ;
+  const hasDynamic = prog.ops.some(op => op.kind === "measure" || op.kind === "reset" || op.kind === "if");
+
+  // Capture Bloch spheres right before trailing final measurements (so Bell/Teleportation show pre-readout states!)
+  let cut = prog.ops.length;
+  while (cut > 0 && prog.ops[cut - 1].kind === "measure") cut--;
+  const preRe = new Float64Array(size), preIm = new Float64Array(size);
+  preRe[0] = 1;
+  const preCbits = new Array(Math.max(nC, 1)).fill(0);
+  execOps(prog.ops.slice(0, cut), preRe, preIm, preCbits, nQ, makeRng(seed + 17));
+  const bloch = computeBlochVectors(preRe, preIm, nQ);
+
+  const counts = {};
+  if (!hasDynamic) {
+    const probs = new Float64Array(size);
+    let acc = 0;
+    for (let i = 0; i < size; i++) { acc += preRe[i]*preRe[i] + preIm[i]*preIm[i]; probs[i] = acc; }
+    for (let s = 0; s < shots; s++) {
+      const r = rand() * acc;
+      let lo = 0, hi = size - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (probs[mid] < r) lo = mid + 1; else hi = mid; }
+      const bits = lo.toString(2).padStart(nQ, "0");
+      counts[bits] = (counts[bits] || 0) + 1;
+    }
+    return { counts, shots, bloch, skipped: false, message: "" };
+  }
+
+  const re = new Float64Array(size), im = new Float64Array(size);
+  const cbits = new Array(Math.max(nC, 1)).fill(0);
+  for (let s = 0; s < shots; s++) {
+    re.fill(0); im.fill(0); re[0] = 1; cbits.fill(0);
+    execOps(prog.ops, re, im, cbits, nQ, rand);
+    const key = nC > 0 ? cbits.slice(0, nC).join("") : "0";
+    counts[key] = (counts[key] || 0) + 1;
+  }
+  return { counts, shots, bloch, skipped: false, message: "" };
+}
+
+if (typeof module !== "undefined") {
+  module.exports = { simulateHanSeul, computeBlochVectors };
+}
+
+
+// Crisp SVG Quantum Circuit Diagram Renderer with Hangul Syllable Annotations
+const GATE_STYLES = {
+  H:     { fill: "#0ea5e9", stroke: "#38bdf8", text: "#f0f9ff" },
+  X:     { fill: "#ea580c", stroke: "#fb923c", text: "#fff7ed" },
+  Y:     { fill: "#d97706", stroke: "#fbbf24", text: "#fffbeb" },
+  Z:     { fill: "#7c3aed", stroke: "#a78bfa", text: "#f5f3ff" },
+  S:     { fill: "#6d28d9", stroke: "#c4b5fd", text: "#f5f3ff" },
+  SDG:   { fill: "#5b21b6", stroke: "#c4b5fd", text: "#f5f3ff" },
+  T:     { fill: "#4f46e5", stroke: "#818cf8", text: "#eef2ff" },
+  TDG:   { fill: "#4338ca", stroke: "#818cf8", text: "#eef2ff" },
+  RX:    { fill: "#c2410c", stroke: "#fdba74", text: "#fff7ed" },
+  RY:    { fill: "#b45309", stroke: "#fcd34d", text: "#fffbeb" },
+  RZ:    { fill: "#6d28d9", stroke: "#ddd6fe", text: "#f5f3ff" },
+  RESET: { fill: "#be123c", stroke: "#fb7185", text: "#fff1f2" },
+};
+
+function shortGateLabel(op) {
+  if (op.kind === "reset") return "|0⟩";
+  const g = op.gate === "SDG" ? "S†" : op.gate === "TDG" ? "T†" : op.gate;
+  if (op.angle != null) {
+    const ratio = op.angle / Math.PI;
+    const nice = Math.abs(ratio - Math.round(ratio * 4) / 4) < 1e-6 && ratio !== 0
+      ? `${(Math.round(ratio * 4) / 4).toString().replace("0.5","π/2").replace("0.25","π/4").replace("0.75","3π/4").replace(/^1$/,"π")}`
+      : op.angle.toFixed(2);
+    return `${g}(${nice})`;
+  }
+  return g;
+}
+
+function opQubits(op) {
+  if (op.kind === "single") return [op.target];
+  if (op.kind === "ctrl") return [...op.controls, op.target];
+  if (op.kind === "measure" || op.kind === "reset") return [op.qubit];
+  if (op.kind === "if") return Array.from(new Set(op.body.flatMap(opQubits)));
+  return [];
+}
+
+function renderCircuitSVG(prog) {
+  const nQ = prog.numQubits;
+  if (nQ === 0) {
+    return `<div class="empty-msg">한슬 코드를 입력하면 실시간 양자 회로도가 여기에 그려집니다.</div>`;
+  }
+
+  // Pack ops into columns (greedy ASAP layer scheduling)
+  const columns = [];
+  const flatOps = prog.ops;
+  for (const op of flatOps) {
+    const qs = opQubits(op);
+    const minQ = Math.min(...qs), maxQ = Math.max(...qs);
+    // Find earliest column where span [minQ..maxQ] is free and after all previous deps
+    let colIdx = columns.length;
+    for (let c = columns.length - 1; c >= 0; c--) {
+      const col = columns[c];
+      const conflict = col.some(item => {
+        const is = opQubits(item);
+        const imin = Math.min(...is), imax = Math.max(...is);
+        const overlap = !(maxQ < imin || minQ > imax);
+        const shared = qs.some(q => is.includes(q));
+        return overlap || shared || item.kind === "if" || op.kind === "if";
+      });
+      if (conflict) break;
+      colIdx = c;
+    }
+    if (colIdx === columns.length) columns.push([]);
+    columns[colIdx].push(op);
+  }
+
+  const leftPad = 78, colW = 68, rowH = 54, topPad = 26, bottomPad = 42;
+  const width = Math.max(460, leftPad + columns.length * colW + 40);
+  const height = topPad + nQ * rowH + bottomPad;
+
+  const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const parts = [`<svg class="circuit-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">`];
+
+  // Qubit wires + Hangul labels
+  for (let q = 0; q < nQ; q++) {
+    const y = topPad + q * rowH + rowH / 2;
+    const ch = QUBIT_CONSONANTS[q] || "";
+    const label = ch ? `${ch} (q${q})` : `q${q}`;
+    parts.push(`<line x1="${leftPad}" y1="${y}" x2="${width - 20}" y2="${y}" stroke="#334155" stroke-width="2" />`);
+    parts.push(`<text x="${leftPad - 12}" y="${y + 5}" text-anchor="end" fill="#cbd5e1" font-size="13" font-weight="600" font-family="ui-monospace,Consolas,monospace">${esc(label)}</text>`);
+  }
+
+  const drawSingleBox = (cx, cy, label, style, condTag = "") => {
+    const bw = label.length > 4 ? 54 : 36, bh = 32;
+    parts.push(`<rect x="${cx - bw/2}" y="${cy - bh/2}" width="${bw}" height="${bh}" rx="7" fill="${style.fill}" stroke="${style.stroke}" stroke-width="1.8" />`);
+    parts.push(`<text x="${cx}" y="${cy + 4.5}" text-anchor="middle" fill="${style.text}" font-size="${label.length > 4 ? 10 : 13}" font-weight="700" font-family="ui-monospace,Consolas,monospace">${esc(label)}</text>`);
+    if (condTag) {
+      parts.push(`<text x="${cx}" y="${cy - bh/2 - 5}" text-anchor="middle" fill="#fb7185" font-size="10" font-weight="700">${esc(condTag)}</text>`);
+    }
+  };
+
+  const drawOp = (op, cx, condTag = "") => {
+    if (op.kind === "single" || op.kind === "reset") {
+      const q = op.kind === "reset" ? op.qubit : op.target;
+      const cy = topPad + q * rowH + rowH / 2;
+      const style = GATE_STYLES[op.kind === "reset" ? "RESET" : op.gate] || GATE_STYLES.H;
+      drawSingleBox(cx, cy, shortGateLabel(op), style, condTag);
+    } else if (op.kind === "measure") {
+      const cy = topPad + op.qubit * rowH + rowH / 2;
+      parts.push(`<rect x="${cx - 18}" y="${cy - 16}" width="36" height="32" rx="7" fill="#065f46" stroke="#34d399" stroke-width="1.8" />`);
+      parts.push(`<path d="M ${cx - 10} ${cy + 6} A 10 10 0 0 1 ${cx + 10} ${cy + 6}" fill="none" stroke="#a7f3d0" stroke-width="1.8" />`);
+      parts.push(`<line x1="${cx}" y1="${cy + 6}" x2="${cx + 8}" y2="${cy - 7}" stroke="#ecfdf5" stroke-width="2" stroke-linecap="round" />`);
+      parts.push(`<text x="${cx}" y="${cy + 27}" text-anchor="middle" fill="#34d399" font-size="9.5" font-family="ui-monospace,monospace">c[${op.cbit}]</text>`);
+    } else if (op.kind === "ctrl") {
+      const allQ = [...op.controls, op.target];
+      const yMin = topPad + Math.min(...allQ) * rowH + rowH / 2;
+      const yMax = topPad + Math.max(...allQ) * rowH + rowH / 2;
+      const color = op.gate === "Z" ? "#a78bfa" : "#34d399";
+      parts.push(`<line x1="${cx}" y1="${yMin}" x2="${cx}" y2="${yMax}" stroke="${color}" stroke-width="2.4" />`);
+      for (const c of op.controls) {
+        const cy = topPad + c * rowH + rowH / 2;
+        parts.push(`<circle cx="${cx}" cy="${cy}" r="6" fill="${color}" stroke="#0b0e17" stroke-width="1.5" />`);
+      }
+      const ty = topPad + op.target * rowH + rowH / 2;
+      if (op.gate === "X") {
+        parts.push(`<circle cx="${cx}" cy="${ty}" r="13" fill="#0b0e17" stroke="${color}" stroke-width="2.2" />`);
+        parts.push(`<line x1="${cx - 8}" y1="${ty}" x2="${cx + 8}" y2="${ty}" stroke="${color}" stroke-width="2.2" />`);
+        parts.push(`<line x1="${cx}" y1="${ty - 8}" x2="${cx}" y2="${ty + 8}" stroke="${color}" stroke-width="2.2" />`);
+      } else if (op.gate === "Z" && op.controls.length === 1) {
+        parts.push(`<circle cx="${cx}" cy="${ty}" r="6" fill="${color}" stroke="#0b0e17" stroke-width="1.5" />`);
+      } else {
+        drawSingleBox(cx, ty, shortGateLabel(op), GATE_STYLES[op.gate] || GATE_STYLES.Z, condTag);
+      }
+    } else if (op.kind === "if") {
+      const tag = `c[${op.cbit}]==${op.expected}`;
+      op.body.forEach(sub => drawOp(sub, cx, tag));
+    }
+  };
+
+  columns.forEach((col, cIdx) => {
+    const cx = leftPad + cIdx * colW + colW / 2;
+    const labels = Array.from(new Set(col.map(o => o.source).filter(Boolean))).join(",");
+    col.forEach(op => drawOp(op, cx));
+    if (labels) {
+      parts.push(`<text x="${cx}" y="${height - 14}" text-anchor="middle" fill="#94a3b8" font-size="11.5" font-weight="600">${esc(labels)}</text>`);
+    }
+  });
+
+  parts.push("</svg>");
+  return parts.join("");
+}
+
+
+// Interactive 3D Bloch Sphere Canvas Renderer (Mouse-Draggable Projection)
+let blochYaw = 0.62;
+let blochPitch = 0.34;
+
+function project3D(x, y, z, cx, cy, R) {
+  // Quantum Bloch convention: z up, x toward front-left, y toward front-right
+  const cosY = Math.cos(blochYaw), sinY = Math.sin(blochYaw);
+  const cosP = Math.cos(blochPitch), sinP = Math.sin(blochPitch);
+  const xr = x * cosY - y * sinY;
+  const yr = x * sinY + y * cosY;
+  const zr = z * cosP - xr * sinP;
+  const depth = xr * cosP + z * sinP;
+  return { px: cx + yr * R, py: cy - zr * R, depth };
+}
+
+function drawBlochCanvas(canvas, vec) {
+  const dpr = window.devicePixelRatio || 1;
+  const size = 156;
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  canvas.style.width = `${size}px`;
+  canvas.style.height = `${size}px`;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+  const cx = size / 2, cy = size / 2, R = 52;
+
+  ctx.clearRect(0, 0, size, size);
+
+  // Subtle sphere glow gradient
+  const grad = ctx.createRadialGradient(cx - 16, cy - 16, 6, cx, cy, R);
+  grad.addColorStop(0, "rgba(56, 189, 248, 0.16)");
+  grad.addColorStop(1, "rgba(15, 23, 42, 0.65)");
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  // Equator & prime meridian rings
+  const drawRing = (pts, stroke) => {
+    ctx.beginPath();
+    pts.forEach((p, idx) => {
+      const pr = project3D(p[0], p[1], p[2], cx, cy, R);
+      if (idx === 0) ctx.moveTo(pr.px, pr.py); else ctx.lineTo(pr.px, pr.py);
+    });
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  };
+  const eq = [], merX = [], merY = [];
+  for (let i = 0; i <= 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
+    eq.push([Math.cos(a), Math.sin(a), 0]);
+    merX.push([Math.cos(a), 0, Math.sin(a)]);
+    merY.push([0, Math.cos(a), Math.sin(a)]);
+  }
+  drawRing(eq, "rgba(148, 163, 184, 0.28)");
+  drawRing(merX, "rgba(148, 163, 184, 0.14)");
+  drawRing(merY, "rgba(148, 163, 184, 0.14)");
+
+  // Coordinate axes
+  const axes = [
+    [[0,0,-1],[0,0,1], "|0⟩", "|1⟩", "#38bdf8"],
+    [[-1,0,0],[1,0,0], "|+⟩", "", "#94a3b8"],
+    [[0,-1,0],[0,1,0], "|+i⟩", "", "#94a3b8"],
+  ];
+  ctx.font = "600 10px ui-monospace, Consolas, monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const [a, b, lblPos, lblNeg, col] of axes) {
+    const p1 = project3D(a[0], a[1], a[2], cx, cy, R);
+    const p2 = project3D(b[0], b[1], b[2], cx, cy, R);
+    ctx.beginPath();
+    ctx.moveTo(p1.px, p1.py);
+    ctx.lineTo(p2.px, p2.py);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    if (lblPos) {
+      const lp = project3D(b[0]*1.24, b[1]*1.24, b[2]*1.24, cx, cy, R);
+      ctx.fillStyle = col;
+      ctx.fillText(lblPos, lp.px, lp.py);
+    }
+    if (lblNeg) {
+      const ln = project3D(a[0]*1.24, a[1]*1.24, a[2]*1.24, cx, cy, R);
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText(lblNeg, ln.px, ln.py);
+    }
+  }
+
+  // State vector arrow (or entanglement core dot if r ~ 0)
+  const origin = project3D(0, 0, 0, cx, cy, R);
+  const tip = project3D(vec.x, vec.y, vec.z, cx, cy, R);
+  const entangled = vec.r < 0.98;
+  const arrowCol = entangled ? "#34d399" : "#38bdf8";
+
+  if (vec.r > 0.05) {
+    ctx.beginPath();
+    ctx.moveTo(origin.px, origin.py);
+    ctx.lineTo(tip.px, tip.py);
+    ctx.strokeStyle = arrowCol;
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = "round";
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(tip.px, tip.py, entangled ? 5.5 : 4.5, 0, Math.PI * 2);
+  ctx.fillStyle = entangled ? "#34d399" : "#f472b6";
+  ctx.shadowColor = arrowCol;
+  ctx.shadowBlur = 10;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+}
+
+function renderBlochPanel(container, blochList) {
+  if (!blochList || !blochList.length) {
+    container.innerHTML = `<div class="empty-msg">시뮬레이션 결과가 있으면 각 큐비트의 3D 블로흐 구가 표시됩니다.</div>`;
+    return;
+  }
+  container.innerHTML = "";
+  const canvases = [];
+  for (const vec of blochList) {
+    const ch = QUBIT_CONSONANTS[vec.qubit] || `q${vec.qubit}`;
+    const entangled = vec.r < 0.98;
+    const card = document.createElement("div");
+    card.className = "bloch-card";
+    card.innerHTML = `
+      <div class="bloch-head">
+        <span class="bloch-name">${ch} (q${vec.qubit})</span>
+        <span class="bloch-badge ${entangled ? "entangled" : "pure"}">${entangled ? `얽힘 r=${vec.r.toFixed(2)}` : "순수 상태"}</span>
+      </div>
+      <canvas class="bloch-canvas" title="드래그하여 3D 회전"></canvas>
+      <div class="bloch-coords">x:${vec.x.toFixed(2)} y:${vec.y.toFixed(2)} z:${vec.z.toFixed(2)}</div>
+    `;
+    const cv = card.querySelector("canvas");
+    drawBlochCanvas(cv, vec);
+    canvases.push({ cv, vec });
+    container.appendChild(card);
+  }
+
+  let dragging = false, lx = 0, ly = 0;
+  const redrawAll = () => canvases.forEach(({ cv, vec }) => drawBlochCanvas(cv, vec));
+  canvases.forEach(({ cv }) => {
+    cv.addEventListener("pointerdown", e => { dragging = true; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", e => {
+      if (!dragging) return;
+      blochYaw += (e.clientX - lx) * 0.014;
+      blochPitch = Math.max(-1.4, Math.min(1.4, blochPitch + (e.clientY - ly) * 0.014));
+      lx = e.clientX; ly = e.clientY;
+      redrawAll();
+    });
+    cv.addEventListener("pointerup", () => { dragging = false; });
+  });
+}
+
+
+// HanSeul v0.2 Playground Controller
+const PRESETS = [
+  { id: "qec3", label: "🛡️ 3큐비트 오류 정정", code: "# 1. 보호할 원본 양자 상태 |ψ⟩ 준비 (ㄱ = q0)\n게(0.8) -> 괴(1.1)\n# 2. 오류 정정 인코딩 (3큐비트 분산 보호)\n긴 -> 긷\n# 3. 💥 하드웨어 오류 주입! (그=q0오류, 느=q1오류, 드=q2오류, 지우면=정상)\n그\n# 4. 자동 오류 복구 (디코딩 + 토폴리 다수결 치유)\n긴 -> 긷 -> ㄴㄷ:그\n# 5. 관측 (ㄱ 블로흐 구 = 원본 |ψ⟩ 100% 복원! ㄴ·ㄷ = 오류 위치 진단)\n깅, 닝, 딩" },
+  { id: "surface5", label: "🧩 표면코드 안정자(5Q)", code: "# 100만 큐비트 오류 정정(Surface Code)의 5큐비트 핵심 X-안정자 커널\n# 데이터 4개(ㄱ,ㄴ,ㄷ,ㄹ)를 보조 큐비트(ㅁ)로 감시\n막 -> 민 -> 믿 -> 밀 -> 망" },
+  { id: "bell", label: "벨 상태 (3음절)", code: "# q0(ㄱ) 중첩 후 q1(ㄴ)과 CNOT 얽힘 -> 동시 관측\n간 -> 깅, 닝" },
+  { id: "teleport", label: "양자 순간이동", code: "# 0. q0(ㄱ)에 임의의 미지 상태 |ψ⟩ 준비\n게(0.73) -> 괴(1.19)\n# 1. q1(ㄴ)-q2(ㄷ) 얽힘 쌍 생성\n낟\n# 2. 벨 측정 (CNOT 후 H + 관측)\n긴 -> 강, 닝\n# 3. 관측 결과 기반 고전 피드백 보정\n닝이면 드 -> 깅이면 더\n# 4. q2(ㄷ) 최종 관측 (블로흐 구에서 복원 확인!)\n딩" },
+  { id: "grover", label: "2큐비트 그로버", code: "# 목표 상태 |11⟩을 단 1회 반복으로 100% 탐색\n가, 나 -> ㄱ:너 -> 가, 나 -> 그, 느 -> ㄱ:너 -> 그, 느 -> 가, 나 -> 깅, 닝" },
+  { id: "ghz", label: "3큐비트 GHZ", code: "# |000⟩과 |111⟩이 50:50으로 최대 얽힘\n간 -> 닏 -> 깅, 닝, 딩" },
+  { id: "toffoli", label: "토폴리 (CCX)", code: "# q0=1, q1=1일 때만 q2(ㄷ) 비트 반전\n그, 느 -> ㄱㄴ:드 -> 깅, 닝, 딩" },
+  { id: "bloch", label: "블로흐 3D 회전", code: "# 각 큐비트의 블로흐 벡터를 드래그해 확인해 보세요!\n게(pi/3) -> 괴(pi/4), 나 -> 노, 드" },
+  { id: "scale20", label: "20큐비트 모듈", code: "# 모듈 지역 스코프로 15큐비트 이상 확장\n모듈 벨쌍(ㄱ, ㄴ):\n    간\n\n@벨쌍(q0, q1) -> @벨쌍(q18, q19)" },
+];
+
+const PALETTE = [
+  { text: "가", hint: "H(q0)" },
+  { text: "그", hint: "X(q0)" },
+  { text: "거", hint: "Z(q0)" },
+  { text: "고", hint: "S(q0)" },
+  { text: "구", hint: "T(q0)" },
+  { text: "간", hint: "H+CNOT(0→1)" },
+  { text: "긴", hint: "CNOT(0→1)" },
+  { text: "깅", hint: "측정(q0)" },
+  { text: "ㄱ:너", hint: "CZ(0,1)" },
+  { text: "ㄱㄴ:드", hint: "CCX(0,1→2)" },
+  { text: "게(pi/2)", hint: "Ry(π/2)" },
+  { text: "닝이면 드", hint: "피드백 X" },
+];
+
+const CHEATSHEET_HTML = `
+<div class="cheat-grid">
+  <div class="cheat-box">
+    <h4>1. 초성 / 종성 (15개 대칭 큐비트 슬롯)</h4>
+    <p><code>ㄱ</code>=q0, <code>ㄴ</code>=q1, <code>ㄷ</code>=q2, <code>ㄹ</code>=q3, <code>ㅁ</code>=q4, <code>ㅂ</code>=q5, <code>ㅅ</code>=q6, <code>ㅈ</code>=q7, <code>ㅊ</code>=q8, <code>ㅋ</code>=q9, <code>ㅌ</code>=q10, <code>ㅍ</code>=q11, <code>ㅎ</code>=q12, <code>ㄲ</code>=q13, <code>ㅆ</code>=q14</p>
+    <p class="muted">※ 종성 <code>ㅇ</code>은 관측(Measure) 전용 기호이며, 종성에 다른 자음이 오면 <code>CNOT(초성 → 종성)</code>으로 실행됩니다.</p>
+  </div>
+  <div class="cheat-box">
+    <h4>2. 중성 (단일 큐비트 게이트)</h4>
+    <div class="vowel-tags">
+      <span><code>ㅣ</code> I(유지)</span><span><code>ㅢ</code> Reset</span><span><code>ㅡ</code> X</span>
+      <span><code>ㅓ</code> Z</span><span><code>ㅕ</code> Y</span><span><code>ㅏ</code> H</span>
+      <span><code>ㅑ</code> H→Z</span><span><code>ㅗ</code> S</span><span><code>ㅛ</code> S†</span>
+      <span><code>ㅜ</code> T</span><span><code>ㅠ</code> T†</span><span><code>ㅐ(θ)</code> Rx</span>
+      <span><code>ㅔ(θ)</code> Ry</span><span><code>ㅚ(θ)</code> Rz</span>
+    </div>
+  </div>
+  <div class="cheat-box">
+    <h4>3. 흐름 · 다중 제어 · 모듈 확장</h4>
+    <ul>
+      <li><strong>순차 / 병렬:</strong> <code>-&gt;</code> (또는 줄바꿈) / <code>,</code></li>
+      <li><strong>음절 내 실행 순서:</strong> 항상 <code>[중성 단일 게이트 → 종성 얽힘/관측]</code></li>
+      <li><strong>다중 제어:</strong> <code>ㄱ:너</code> (CZ), <code>ㄱㄴ:드</code> (Toffoli CCX), <code>ㄱ:뇌(pi/2)</code> (CRz)</li>
+      <li><strong>고전 피드백:</strong> <code>닝이면 드</code> (c[1]==1일 때 X), <code>!닝이면 드</code> (c[1]==0일 때)</li>
+      <li><strong>대규모 확장:</strong> <code>모듈 이름(ㄱ, ㄴ):</code> 정의 후 <code>@이름(q18, q19)</code> 호출</li>
+    </ul>
+  </div>
+</div>`;
+
+let currentSeed = 42;
+let activeTab = "hist";
+let lastQasm = "";
+let lastQiskit = "";
+
+function renderInspector(tokens) {
+  const el = document.getElementById("jamo-strip");
+  if (!tokens.length) { el.innerHTML = `<span class="muted">음절 분석 결과가 여기에 표시됩니다.</span>`; return; }
+  el.innerHTML = tokens.slice(0, 24).map(t => {
+    if (t.kind === "ctrl") {
+      return `<span class="jamo-pill ctrl"><b>${t.raw}</b><small>제어 q${t.controls.join(",")}</small></span>`;
+    }
+    const g = VOWEL_TO_GATE[t.jung] || "?";
+    const fDesc = t.jong === "" ? "단일" : t.jong === "ㅇ" ? "관측" : `CX→q${CONSONANT_TO_QUBIT[t.jong]}`;
+    return `<span class="jamo-pill"><b>${t.raw}</b><span class="c-cho">${t.cho}:q${t.qubit}</span><span class="c-jung">${t.jung}:${g}</span><span class="c-jong">${t.jong || "·"}:${fDesc}</span></span>`;
+  }).join("");
+}
+
+function renderHistogram(sim) {
+  const box = document.getElementById("tab-hist");
+  if (sim.skipped) {
+    box.innerHTML = `<div class="info-banner">${sim.message}</div>`;
+    return;
+  }
+  const entries = Object.entries(sim.counts).sort((a, b) => a[0].localeCompare(b[0]));
+  if (!entries.length) {
+    box.innerHTML = `<div class="empty-msg">측정 결과가 없습니다.</div>`;
+    return;
+  }
+  const maxPct = Math.max(...entries.map(([, c]) => c / sim.shots), 0.01);
+  box.innerHTML = `<div class="hist-list">` + entries.map(([bits, count]) => {
+    const pct = (count / sim.shots) * 100;
+    const w = Math.max(2, (count / sim.shots / maxPct) * 100);
+    return `
+      <div class="hist-row">
+        <span class="hist-bits">|${bits}⟩</span>
+        <div class="hist-track"><div class="hist-bar" style="width:${w.toFixed(1)}%"></div></div>
+        <span class="hist-val">${pct.toFixed(2)}% <small>(${count})</small></span>
+      </div>`;
+  }).join("") + `</div>`;
+}
+
+function runPlayground() {
+  const code = document.getElementById("code-input").value;
+  const shots = parseInt(document.getElementById("shots-select").value, 10);
+  const errBox = document.getElementById("error-box");
+  const stats = document.getElementById("stats-badge");
+
+  try {
+    const prog = parseHanSeul(code);
+    errBox.hidden = true;
+    stats.textContent = `큐비트 ${prog.numQubits} · 고전비트 ${prog.numCbits} · 연산 ${prog.ops.length}`;
+    renderInspector(prog.tokens);
+    document.getElementById("circuit-mount").innerHTML = renderCircuitSVG(prog);
+
+    lastQasm = transpileQASM3(prog);
+    lastQiskit = transpileQiskit(prog);
+    document.getElementById("code-qasm").textContent = lastQasm;
+    document.getElementById("code-qiskit").textContent = lastQiskit;
+
+    const sim = simulateHanSeul(prog, shots, currentSeed);
+    renderHistogram(sim);
+    renderBlochPanel(document.getElementById("bloch-mount"), sim.bloch);
+  } catch (err) {
+    errBox.hidden = false;
+    errBox.textContent = `⚠ ${err.message}`;
+  }
+}
+
+function switchTab(name) {
+  activeTab = name;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab-pane").forEach(p => { p.hidden = p.id !== `tab-${name}`; });
+}
+
+function initApp() {
+  const presetBar = document.getElementById("preset-bar");
+  const editor = document.getElementById("code-input");
+
+  PRESETS.forEach((p, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "preset-btn" + (idx === 0 ? " active" : "");
+    btn.textContent = p.label;
+    btn.onclick = () => {
+      document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      editor.value = p.code;
+      runPlayground();
+    };
+    presetBar.appendChild(btn);
+  });
+
+  const pal = document.getElementById("palette-bar");
+  PALETTE.forEach(item => {
+    const btn = document.createElement("button");
+    btn.className = "pal-btn";
+    btn.innerHTML = `<b>${item.text}</b><small>${item.hint}</small>`;
+    btn.onclick = () => {
+      const start = editor.selectionStart, end = editor.selectionEnd;
+      const before = editor.value.slice(0, start), after = editor.value.slice(end);
+      const prefix = before.trim().length > 0 && !/[\s\n\->,]$/.test(before) ? " -> " : "";
+      editor.value = before + prefix + item.text + after;
+      const pos = (before + prefix + item.text).length;
+      editor.focus();
+      editor.setSelectionRange(pos, pos);
+      runPlayground();
+    };
+    pal.appendChild(btn);
+  });
+
+  document.getElementById("tab-guide").innerHTML = CHEATSHEET_HTML;
+  document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+  let timer = null;
+  editor.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(runPlayground, 90); });
+  document.getElementById("shots-select").addEventListener("change", runPlayground);
+  document.getElementById("btn-resample").addEventListener("click", () => { currentSeed = (currentSeed * 1664525 + 1013904223) >>> 0; runPlayground(); });
+  document.getElementById("btn-copy").addEventListener("click", async () => {
+    const txt = activeTab === "qiskit" ? lastQiskit : lastQasm;
+    try { await navigator.clipboard.writeText(txt); } catch {}
+    const btn = document.getElementById("btn-copy");
+    btn.textContent = "복사 완료!";
+    setTimeout(() => { btn.textContent = "코드 복사"; }, 1200);
+  });
+
+  editor.value = PRESETS[0].code;
+  runPlayground();
+}
+
+window.addEventListener("DOMContentLoaded", initApp);
+
+</script>
+</body>
+</html>
